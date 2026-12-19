@@ -1,16 +1,25 @@
 {
   "name": "wordle",
   "version": "0.0.1",
-  "module": "index.ts",
+  "description": "French Wordle in plain HTML, CSS and JavaScript, playable offline.",
+  "license": "GPL-3.0-only",
+  "author": "add-le",
+  "homepage": "https://add-le.github.io/wordle/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/add-le/wordle.git"
+  },
   "type": "module",
   "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc && tsc -p tsconfig.sw.json",
     "deploy": "bun run scripts/gh-pages.ts"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "chalk": "5.4.1",
-    "gh-pages": "6.2.0",
-    "typescript": "5.5.4",
-    "@types/gh-pages": "6.1.0"
+    "@types/bun": "1.5.0",
+    "@types/gh-pages": "6.1.0",
+    "chalk": "6.0.1",
+    "gh-pages": "6.3.0",
+    "typescript": "7.1.2"
   }
 }

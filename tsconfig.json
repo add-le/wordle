@@ -4,9 +4,11 @@
     "lib": ["ESNext", "DOM"],
     "target": "ESNext",
     "module": "ESNext",
-    "moduleDetection": "force",
-    "jsx": "react-jsx",
+    // src/*.js are classic scripts that share globals (words, scoreGuess)
+    "moduleDetection": "auto",
     "allowJs": true,
+    "checkJs": true,
+    "types": ["bun"],
 
     // Bundler mode
     "moduleResolution": "bundler",
@@ -23,5 +25,8 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
-  }
+  },
+  "include": ["scripts", "src", "test"],
+  // The service worker runs in a worker, not a page: see tsconfig.sw.json
+  "exclude": ["src/sw.js"]
 }

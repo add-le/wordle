@@ -4,8 +4,11 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+const COLUMNS = 5;
+const ROWS = 6;
+
 let line = 0;
-let w;
+const w = words[Math.floor(Math.random() * words.length)];
 
 const matrix = [
   ["", "", "", "", ""],
@@ -16,170 +19,139 @@ const matrix = [
   ["", "", "", "", ""],
 ];
 
-const matrixContainer = document.getElementById("matrix-container");
+const matrixContainer = /** @type {HTMLElement} */ (
+  document.getElementById("matrix-container")
+);
+
+/** @type {HTMLElement[][]} */
+const cells = [];
 
 function displayMatrix() {
   matrixContainer.innerHTML = "";
+  cells.length = 0;
   for (const row of matrix) {
     const rowElement = document.createElement("div");
     rowElement.className = "matrix-row";
+    /** @type {HTMLElement[]} */
+    const rowCells = [];
     for (const cell of row) {
       const cellElement = document.createElement("div");
       cellElement.className = "matrix-cell";
       cellElement.innerText = cell;
       rowElement.appendChild(cellElement);
+      rowCells.push(cellElement);
     }
+    cells.push(rowCells);
     matrixContainer.appendChild(rowElement);
   }
 }
 
 displayMatrix();
 
-function groupArrayBySize(array, size) {
-  const groupedArray = [];
-  for (let i = 0; i < array.length; i += size) {
-    groupedArray.push(array.slice(i, i + size));
+/** @param {string} letter */
+function type(letter) {
+  const col = matrix[line].indexOf("");
+  if (col === -1) {
+    return;
   }
-  return groupedArray;
+  matrix[line][col] = letter;
+  cells[line][col].innerText = letter;
 }
 
-function type(charcode) {
-  let cells = document.querySelectorAll("body >div>div>div");
+function erase() {
+  const filled = matrix[line].indexOf("");
+  const col = (filled === -1 ? COLUMNS : filled) - 1;
+  if (col < 0) {
+    return;
+  }
+  matrix[line][col] = "";
+  cells[line][col].innerText = "";
+}
 
-  for (const [i, c] of cells.entries()) {
-    if (!c.innerText && i >= line * 5 && i <= line * 5 + 4) {
-      c.innerText = charcode;
-      break;
-    }
+/** @param {boolean} win */
+function endGame(win) {
+  localStorage.setItem(
+    new Date().toISOString(),
+    JSON.stringify({ w, line, win })
+  );
+  window.location.reload();
+}
+
+const kb = /** @type {HTMLElement} */ (document.querySelector(".kb"));
+
+/** @type {Record<string, HTMLElement>} */
+const keys = {};
+/** @type {Record<string, LetterState>} */
+const keyStates = {};
+
+function submit() {
+  const guess = matrix[line].join("");
+
+  if (guess.length !== COLUMNS) {
+    return;
+  }
+
+  if (!words.includes(guess)) {
+    alert("Mot inconnu.");
+    return;
+  }
+
+  const states = scoreGuess(guess, w);
+
+  for (let i = 0; i < COLUMNS; i++) {
+    const letter = guess[i];
+    cells[line][i].className = "matrix-cell " + states[i];
+    keyStates[letter] = mergeKeyState(keyStates[letter], states[i]);
+    keys[letter].className = "l " + keyStates[letter];
+  }
+
+  if (guess === w) {
+    alert("Gagné.");
+    endGame(true);
+  } else if (line < ROWS - 1) {
+    line++;
+  } else {
+    alert("Perdu. Le mot était " + w + ".");
+    endGame(false);
   }
 }
 
-const kb = document.querySelector(".kb");
-
-const letters = [
-  "a",
-  "z",
-  "e",
-  "r",
-  "t",
-  "y",
-  "u",
-  "i",
-  "o",
-  "p",
-  "q",
-  "s",
-  "d",
-  "f",
-  "g",
-  "h",
-  "j",
-  "k",
-  "l",
-  "m",
-  "w",
-  "x",
-  "c",
-  "v",
-  "b",
-  "n",
-];
-
-for (const l of letters) {
+for (const l of "azertyuiopqsdfghjklmwxcvbn") {
   const letter = document.createElement("div");
   letter.innerText = l.toUpperCase();
   letter.className = "l";
   letter.onclick = () => type(l);
   letter.id = "letter-" + l;
+  keys[l] = letter;
   kb.appendChild(letter);
 }
 
 const bk = document.createElement("div");
 bk.innerText = "⌫";
 bk.className = "l";
-bk.onclick = () => {
-  let cells = document.querySelectorAll("body >div>div>div");
-
-  const row = groupArrayBySize(Array.from(cells), 5);
-  const cline = row[line];
-
-  const r = cline.reverse();
-
-  for (const c of r) {
-    if (c.innerText) {
-      c.innerText = "";
-      break;
-    }
-  }
-};
-
+bk.onclick = erase;
 kb.appendChild(bk);
 
 const val = document.createElement("div");
 val.innerText = "⏎";
 val.className = "l";
-val.onclick = () => {
-  let empty = "#3b3b3c";
-  let good = "#528c4c";
-  let ngood = "#b49e3a";
-
-  let cells = document.querySelectorAll("body >div>div>div");
-
-  const row = groupArrayBySize(Array.from(cells), 5);
-  const cline = row[line];
-
-  const cw = cline.map((s) => s.innerText).join("");
-
-  if (cw.length !== 5 || w.length !== 5) {
-    return;
-  }
-
-  if (!words.includes(cw.toLowerCase())) {
-    alert("Mot inconnu.");
-    return;
-  }
-
-  for (const [i, le] of cw.split("").entries()) {
-    const divletter = document.getElementById("letter-" + le.toLowerCase());
-    const ccur = divletter.style.backgroundColor;
-
-    if (le.toUpperCase() === w[i].toUpperCase()) {
-      cline[i].style.backgroundColor = good;
-      divletter.style.backgroundColor = good;
-    } else if (w.includes(le.toLowerCase())) {
-      cline[i].style.backgroundColor = ngood;
-      if (!ccur) divletter.style.backgroundColor = ngood;
-    } else {
-      cline[i].style.backgroundColor = empty;
-      if (!ccur) divletter.style.backgroundColor = empty;
-    }
-  }
-
-  if (cw.toLowerCase() === w.toLowerCase()) {
-    alert("Gagné.");
-    localStorage.setItem(
-      new Date().toISOString(),
-      JSON.stringify({ w, line, win: true })
-    );
-    window.location.reload();
-    return;
-  } else if (line < 5) {
-    line++;
-  } else {
-    alert("Perdu. Le mot était " + w.toLowerCase() + ".");
-    localStorage.setItem(
-      new Date().toISOString(),
-      JSON.stringify({ w, line, win: false })
-    );
-    window.location.reload();
-    return;
-  }
-};
-
+val.onclick = submit;
 kb.appendChild(val);
 
-let len = words.length;
-let i = Math.floor(Math.random() * len);
-w = words[i];
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
 
-console.log("logger", w);
+  if (event.key === "Enter") {
+    submit();
+  } else if (event.key === "Backspace") {
+    erase();
+  } else if (/^[a-z]$/i.test(event.key)) {
+    type(event.key.toLowerCase());
+  } else {
+    return;
+  }
+
+  event.preventDefault();
+});

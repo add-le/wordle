@@ -52,3 +52,18 @@ body > div > div,
   justify-content: center;
   font-family: Arial;
 }
+
+.matrix-cell.absent,
+.l.absent {
+  background: #3b3b3c;
+}
+
+.matrix-cell.present,
+.l.present {
+  background: #b49e3a;
+}
+
+.matrix-cell.correct,
+.l.correct {
+  background: #528c4c;
+}
